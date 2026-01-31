@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .overview {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .overview h2 {
+            margin-top: 0;
+            color: #fff;
+            text-align: center;
+        }
+        .overview p {
+            font-size: 1.2em;
+            margin: 10px 0;
+        }
+        .valid {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .invalid {
+            color: #f44336;
+            font-weight: bold;
+        }
+        .mine-button {
+            display: block;
+            margin: 0 auto 30px;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #FF6B35, #F7931E);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .mine-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        h2 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        .blocks-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .block {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            width: 220px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s;
+            position: relative;
+        }
+        .block:hover {
+            transform: translateY(-5px);
+        }
+        .block:nth-child(odd) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .block:not(:last-child)::after {
+            content: "⛓️";
+            position: absolute;
+            right: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5em;
+            z-index: 1;
+        }
+        .block p {
+            margin: 8px 0;
+            font-size: 0.9em;
+        }
+        .block strong {
+            color: #FFD700;
+        }
+        .block .hash {
+            font-size: 0.8em;
+            word-break: break-all;
+        }
+        .chart-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .chart-container h2 {
+            text-align: center;
+            margin-top: 0;
+        }
+        .pagination {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .page-link {
+            display: inline-block;
+            padding: 10px 20px;
+            margin: 0 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 25px;
+            transition: background 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .page-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .page-info {
+            color: #fff;
+            font-weight: bold;
+            margin: 0 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Blockchain Dashboard</h1>
+
+        <div class="overview">
+            <h2>Chain Overview</h2>
+            <p><strong>Chain Length:</strong> {{ length }}</p>
+            <p><strong>Validation Status:</strong> <span class="{% if is_valid %}valid{% else %}invalid{% endif %}">{% if is_valid %}✅ Valid{% else %}❌ Invalid{% endif %}</span></p>
+        </div>
+
+        <button class="mine-button" onclick="mineBlock()">⛏️ Mine New Block</button>
+
+        <div class="chart-container">
+            <h2>Blockchain Activity Chart</h2>
+            <canvas id="blockchainChart" width="400" height="200"></canvas>
+        </div>
+
+        <h2>Blocks</h2>
+        <div class="blocks-container">
+            {% for block in page_obj %}
+            <div class="block">
+                <p><strong>Index:</strong> {{ block.index }}</p>
+                <p><strong>Timestamp:</strong> {{ block.timestamp }}</p>
+                <p><strong>Nonce:</strong> {{ block.nonce }}</p>
+                <p><strong>Previous Hash:</strong> <span class="hash">{{ block.previous_hash }}</span></p>
+                <p><strong>Hash:</strong> <span class="hash">{{ block.hash }}</span></p>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="page-link">« Previous</a>
+            {% endif %}
+
+            <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="page-link">Next »</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Blockchain data from Django
+        const chainData = {{ chain|safe }};
+
+        // Prepare data for Chart.js
+        const labels = chainData.map(block => new Date(block.timestamp).toLocaleString());
+        const indices = chainData.map(block => block.index);
+
+        // Create the chart
+        const ctx = document.getElementById('blockchainChart').getContext('2d');
+        const blockchainChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Block Index',
+                    data: indices,
+                    borderColor: 'rgba(255, 215, 0, 1)',
+                    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#fff'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#fff'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.2)'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: '#fff'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.2)'
+                        },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        async function mineBlock() {
+            try {
+                const response = await fetch('{% url "mine_block" %}');
+                const data = await response.json();
+                alert(data.message + '\nBlock Index: ' + data.block.index);
+                location.reload();
+            } catch (error) {
+                alert('Error mining block: ' + error);
+            }
+        }
+    </script>
+</body>
+</html>
