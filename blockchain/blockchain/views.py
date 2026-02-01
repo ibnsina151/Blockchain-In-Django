@@ -1,4 +1,6 @@
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.core.paginator import Paginator
 from django.conf import settings
 from .blockchain_service import BlockchainService
 
@@ -64,3 +66,26 @@ def temper_blockchain(request):
             tempered_block = blockchain.chain[chain_length - 1]
 
     return JsonResponse(tempered_block)
+
+
+def dashboard(request):
+    blockchain = BlockchainService.get_instance()
+    chain = blockchain.chain
+    length = len(chain)
+    is_valid = blockchain.is_chain_valid(chain)
+
+    # Reverse chain to show latest blocks first
+    reversed_chain = list(reversed(chain))
+
+    # Paginate with 10 blocks per page
+    paginator = Paginator(reversed_chain, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        'chain': chain,
+        'length': length,
+        'is_valid': is_valid,
+        'page_obj': page_obj,
+    }
+    return render(request, 'blockchain/dashboard.html', context)
